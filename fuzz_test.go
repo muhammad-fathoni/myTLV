@@ -1,0 +1,48 @@
+package mytlv_test
+
+import (
+	"encoding/hex"
+	"testing"
+
+	"github.com/muhammad-fathoni/myTLV"
+)
+
+func FuzzDecode(f *testing.F) {
+	// Seed corpus
+	f.Add([]byte{0x01, 0x00})
+	f.Add([]byte{0x4F, 0x07, 0xA0, 0x00, 0x00, 0x00, 0x04, 0x10, 0x10})
+	f.Add([]byte{0x9F, 0x02, 0x06, 0x00, 0x00, 0x00, 0x00, 0x15, 0x00})
+	f.Add([]byte{0x6F, 0x19, 0x84, 0x07, 0xA0, 0x00, 0x00, 0x00, 0x04, 0x10, 0x10, 0xA5, 0x0E, 0x50, 0x09, 0x56, 0x69, 0x73, 0x61, 0x20, 0x43, 0x61, 0x72, 0x64, 0x87, 0x01, 0x01})
+	f.Add([]byte{0x9F, 0x80, 0x00})
+	f.Add([]byte{0xE1, 0x82, 0x01, 0x00})
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		// Test standard Decode - must not panic
+		_, _ = mytlv.Decode(data)
+
+		// Test DecodeAll - must not panic
+		_, _ = mytlv.DecodeAll(data)
+
+		// Test ZeroCopy - must not panic
+		_, _ = mytlv.DecodeAll(data, mytlv.WithZeroCopy(true))
+	})
+}
+
+func FuzzUnmarshal(f *testing.F) {
+	sample, _ := hex.DecodeString(emvFCIHex)
+	f.Add(sample)
+	f.Add([]byte{})
+	f.Add([]byte{0x84, 0x02, 0x01, 0x02})
+
+	type Target struct {
+		DFName string `tlv:"0x84,hex"`
+		Label  string `tlv:"0x50"`
+		Count  uint32 `tlv:"0x87"`
+	}
+
+	f.Fuzz(func(t *testing.T, data []byte) {
+		var target Target
+		_ = mytlv.Unmarshal(data, &target)
+	})
+}
+
